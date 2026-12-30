@@ -1,0 +1,5 @@
+method,test_roc_auc
+logistic,0.995370
+default,0.992725
+random,0.992725
+tpe,0.990079
