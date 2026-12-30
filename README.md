@@ -1,5 +1,7 @@
 # XGBoost Model Tuning | Random Search vs. Optuna TPE
 
+**[Interview walkthrough + line-by-line explanation of the main Python script](INTERVIEW_CODE_WALKTHROUGH.md)**
+
 If I let two search methods try 20 settings each, does either improve on default XGBoost? I used a small classification dataset from scikit-learn to make the comparison easy to repeat.
 
 ![The four scores were close on this small test](results.svg)
