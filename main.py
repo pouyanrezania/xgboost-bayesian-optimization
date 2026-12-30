@@ -16,6 +16,7 @@ x, y = load_breast_cancer(return_X_y=True)
 x_train, x_test, y_train, y_test = train_test_split(
     x, y, test_size=0.2, random_state=42, stratify=y
 )
+# Reuse the same five splits in both searches.
 folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 
 
@@ -29,7 +30,8 @@ def objective(trial):
         n_estimators=trial.suggest_int("n_estimators", 40, 160),
         learning_rate=trial.suggest_float("learning_rate", 0.02, 0.3, log=True),
     )
-    return cross_val_score(model, x_train, y_train, cv=folds, scoring="roc_auc").mean()
+    scores = cross_val_score(model, x_train, y_train, cv=folds, scoring="roc_auc")
+    return scores.mean()
 
 
 # Both searches see the same folds and the same parameter ranges.
