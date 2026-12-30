@@ -12,12 +12,21 @@ I kept the test set outside tuning and learned that a simpler model can outperfo
 
 ## Project workflow
 
-1. Define the question and identify the required source fields.
-2. Inspect and prepare the data, including missing values, keys, and time fields.
-3. Build the relevant features, summaries, or model inputs.
-4. Compare methods or validate the outputs against a suitable reference.
-5. Review results, limitations, and possible sources of error.
-6. Save the outputs and document how the analysis can be reproduced.
+1. Load the 569-row Wisconsin breast cancer dataset as a small classification exercise.
+2. Reserve a stratified 20% test set before selecting hyperparameters.
+3. Create five stratified training folds with a fixed random seed.
+4. Give random search and Optuna TPE 20 trials each over the same depth, tree count and learning-rate ranges.
+5. Refit logistic regression, default XGBoost and both tuned models on the full training partition.
+6. Compare held-out ROC-AUC and record that a more complex tuning procedure did not win this test.
+
+## Key code decisions
+
+- `train_test_split(`: The stratified split preserves the class proportions and keeps test rows outside tuning.
+- `StratifiedKFold(`: The same five folds are reused for both tuning methods so the comparison is not driven by different validation splits.
+- `cross_val_score(`: The objective averages training-fold ROC-AUC rather than optimizing against the held-out test set.
+- `n_trials=20`: Both search strategies receive the same 20-trial budget.
+- `n_startup_trials=5`: TPE starts with five exploratory trials before adapting to earlier results.
+- `make_pipeline(StandardScaler()`: Logistic regression receives scaled features through a pipeline that fits scaling on training data.
 
 ## Main source file: `main.py`
 
@@ -40,10 +49,10 @@ The table follows the actual file **line by line**, including imports, comments 
 | 13 | ` ` | Blank line separating logical steps for readability. |
 | 14 | `optuna.logging.set_verbosity(optuna.logging.WARNING)` | Closes or separates the multiline expression begun above; it does not run a separate analysis step. |
 | 15 | `x, y = load_breast_cancer(return_X_y=True)` | Closes or separates the multiline expression begun above; it does not run a separate analysis step. |
-| 16 | `x_train, x_test, y_train, y_test = train_test_split(` | Closes or separates the multiline expression begun above; it does not run a separate analysis step. |
+| 16 | `x_train, x_test, y_train, y_test = train_test_split(` | The stratified split preserves the class proportions and keeps test rows outside tuning. |
 | 17 | `    x, y, test_size=0.2, random_state=42, stratify=y` | This line contributes x, y, test_size=0.2, random_state=42, stratify=y to the surrounding operation; The code shows it together with the preceding and following lines. |
 | 18 | `)` | Closes or separates the multiline expression begun above; it does not run a separate analysis step. |
-| 19 | `folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` | Assigns the expression StratifiedKFold(n_splits=5, shuffle=True, random_state=42) to folds; this prepares a value used by the next analysis step. |
+| 19 | `folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` | The same five folds are reused for both tuning methods so the comparison is not driven by different validation splits. |
 | 20 | ` ` | Blank line separating logical steps for readability. |
 | 21 | ` ` | Blank line separating logical steps for readability. |
 | 22 | `def make_tree(**settings):` | Starts the make_tree helper function; its following indented lines implement this step. |
@@ -56,20 +65,20 @@ The table follows the actual file **line by line**, including imports, comments 
 | 29 | `        n_estimators=trial.suggest_int("n_estimators", 40, 160),` | Assigns the expression trial.suggest_int("n_estimators", 40, 160), to n_estimators; this prepares a value used by the next analysis step. |
 | 30 | `        learning_rate=trial.suggest_float("learning_rate", 0.02, 0.3, log=True),` | Assigns the expression trial.suggest_float("learning_rate", 0.02, 0.3, log=True), to learning_rate; this prepares a value used by the next analysis step. |
 | 31 | `    )` | Closes or separates the multiline expression begun above; it does not run a separate analysis step. |
-| 32 | `    return cross_val_score(model, x_train, y_train, cv=folds, scoring="roc_auc").mean()` | Returns cross_val_score(model, x_train, y_train, cv=folds, scoring="roc_auc").mean() to the caller as the result of this helper. |
+| 32 | `    return cross_val_score(model, x_train, y_train, cv=folds, scoring="roc_auc").mean()` | The objective averages training-fold ROC-AUC rather than optimizing against the held-out test set. |
 | 33 | ` ` | Blank line separating logical steps for readability. |
 | 34 | ` ` | Blank line separating logical steps for readability. |
 | 35 | `# Both searches see the same folds and the same parameter ranges.` | Documents the reason for the next operation:  |
 | 36 | `models = {` | Assigns the expression { to models; this prepares a value used by the next analysis step. |
-| 37 | `    "logistic": make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000)),` | Closes or separates the multiline expression begun above; it does not run a separate analysis step. |
+| 37 | `    "logistic": make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000)),` | Logistic regression receives scaled features through a pipeline that fits scaling on training data. |
 | 38 | `    "default": make_tree(),` | Closes or separates the multiline expression begun above; it does not run a separate analysis step. |
 | 39 | `}` | Closes or separates the multiline expression begun above; it does not run a separate analysis step. |
 | 40 | `for name, sampler in [` | Begins a multiline expression; the following lines supply its arguments or values. |
 | 41 | `    ("random", optuna.samplers.RandomSampler(seed=42)),` | Closes or separates the multiline expression begun above; it does not run a separate analysis step. |
-| 42 | `    ("tpe", optuna.samplers.TPESampler(seed=42, n_startup_trials=5)),` | Closes or separates the multiline expression begun above; it does not run a separate analysis step. |
+| 42 | `    ("tpe", optuna.samplers.TPESampler(seed=42, n_startup_trials=5)),` | TPE starts with five exploratory trials before adapting to earlier results. |
 | 43 | `]:` | Closes or separates the multiline expression begun above; it does not run a separate analysis step. |
 | 44 | `    study = optuna.create_study(direction="maximize", sampler=sampler)` | Assigns the expression optuna.create_study(direction="maximize", sampler=sampler) to study; this prepares a value used by the next analysis step. |
-| 45 | `    study.optimize(objective, n_trials=20)` | Closes or separates the multiline expression begun above; it does not run a separate analysis step. |
+| 45 | `    study.optimize(objective, n_trials=20)` | Both search strategies receive the same 20-trial budget. |
 | 46 | `    models[name] = make_tree(**study.best_params)` | Creates or updates column name in models using make_tree(**study.best_params). |
 | 47 | ` ` | Blank line separating logical steps for readability. |
 | 48 | `# Use the held-out rows only after the searches have finished.` | Documents the reason for the next operation:  |
