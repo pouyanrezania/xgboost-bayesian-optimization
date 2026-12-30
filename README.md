@@ -2,6 +2,8 @@
 
 If I let two search methods try 20 settings each, does either improve on default XGBoost? I used a small classification dataset from scikit-learn to make the comparison easy to repeat.
 
+![The four scores were close on this small test](results.svg)
+
 | Method | Test ROC-AUC |
 |---|---:|
 | Logistic regression | 0.9954 |
@@ -28,3 +30,5 @@ python3 main.py
 [Saved results](benchmark.csv). No data download is required. My run used Python 3.12, scikit-learn 1.8.0, XGBoost 3.5.0 (CPU) and Optuna 5.1.0. Different releases can change the selected settings.
 
 [My earlier report](Report.pdf) covers a wider comparison. This script focuses on one dataset and does not reproduce every experiment in that report.
+
+[More projects by Pouyan Rezania](https://github.com/pouyanrezania)
